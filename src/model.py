@@ -19,5 +19,5 @@ def make_model(penalty, lam, n_rows, l1_ratio=0.5):
         return LogisticRegression(alpha=lam * n_rows, l1_ratio=1, solver="newton-cd", max_iter=5000)
     if penalty == "Elastic Net":
         a, b = lam * l1_ratio * n_rows, 2 * lam * (1 - l1_ratio) * n_rows
-        return LogisticRegression(alpha=a + b, l1_ratio=a / (a + b), solver="saga", tol=1e-5, max_iter=50_000)
+        return LogisticRegression(alpha=a + b, l1_ratio=a / (a + b), solver="saga", random_state=42, tol=1e-5, max_iter=50_000)
     raise ValueError(f"unknown penalty: {penalty}")
