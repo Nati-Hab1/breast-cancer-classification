@@ -21,7 +21,7 @@ from sklearn.preprocessing import StandardScaler
 
 from src import plotting as pl
 from src.data import dev_test_split
-from src.metrics import evaluate
+from src.metrics import evaluate, log_loss
 from src.model import make_model
 
 FOLDS, REPEATS = 5, 3
@@ -29,10 +29,7 @@ STRENGTHS = (1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 1e-1, 3e-1)
 SETTINGS = [("none", 0.0)] + [(p, lam) for p in ("L1", "L2", "Elastic Net") for lam in STRENGTHS]
 
 
-def run_split(repeat, fold):
-    X, _, y, _ = dev_test_split()
-    splitter = StratifiedKFold(FOLDS, shuffle=True, random_state=repeat)
-    train, val = list(splitter.split(X, y))[fold]
+def run_split(X, y, repeat, fold, train, val):
     scaler = StandardScaler().fit(X[train])              # fitted on the training fold only
     X_train, X_val = scaler.transform(X[train]), scaler.transform(X[val])
     rows = []
@@ -40,7 +37,7 @@ def run_split(repeat, fold):
         model = make_model(penalty, lam, len(train)).fit(X_train, y[train])
         row = {"penalty": penalty, "lam": lam, "repeat": repeat, "fold": fold}
         row |= evaluate(y[val], model.predict_proba(X_val)[:, 1])
-        row["train_log_loss"] = evaluate(y[train], model.predict_proba(X_train)[:, 1])["log_loss"]
+        row["train_log_loss"] = log_loss(y[train], model.predict_proba(X_train)[:, 1])
         row["gap"] = row["log_loss"] - row["train_log_loss"]
         row["features_used"] = int((model.coef_ != 0).sum())
         row["mean_abs_weight"] = float(abs(model.coef_).mean())
@@ -49,7 +46,14 @@ def run_split(repeat, fold):
 
 
 def main():
-    parts = Parallel(n_jobs=4)(delayed(run_split)(r, f) for r in range(REPEATS) for f in range(FOLDS))
+    X, _, y, _ = dev_test_split()
+    parts = Parallel(n_jobs=4)(
+        delayed(run_split)(X, y, repeat, fold, train, val)
+        for repeat in range(REPEATS)
+        for fold, (train, val) in enumerate(
+            StratifiedKFold(FOLDS, shuffle=True, random_state=repeat).split(X, y)
+        )
+    )
     folds = pd.DataFrame([row for part in parts for row in part])
     folds.to_csv(HERE / "folds.csv", index=False)
     grouped = folds.drop(columns=["repeat", "fold"]).groupby(["penalty", "lam"], sort=False)

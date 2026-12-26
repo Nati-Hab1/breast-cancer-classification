@@ -3,9 +3,13 @@ import numpy as np
 from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, roc_auc_score
 
 
-def log_loss(y, p):
+def log_loss_per_sample(y, p):
     p = np.clip(p, 1e-12, 1 - 1e-12)
-    return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
+    return -(y * np.log(p) + (1 - y) * np.log(1 - p))
+
+
+def log_loss(y, p):
+    return float(log_loss_per_sample(y, p).mean())
 
 
 def evaluate(y, p):
