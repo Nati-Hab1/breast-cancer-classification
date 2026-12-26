@@ -36,17 +36,53 @@ reports/              figures and the final results table
 
 ## Run it
 
+Use Python 3.14 (tested with 3.14.4 on Linux) from the project directory. The
+pinned scikit-learn version supports the `alpha` parameter and `newton-cd` solver
+used in both notebooks. The dataset is bundled with scikit-learn. A CPU is sufficient.
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-jupyter notebook final_project.ipynb
+python -m pip install -r requirements.txt
+python -m pip check
 ```
 
-The final notebook reads the saved cross-validation results. To repeat them (no GPU needed):
+With the environment active, open the main notebook with
+`jupyter notebook final_project.ipynb`. It reads the supplied cross-validation
+tables from `experiments/`. To rebuild all results from scratch and check them,
+run these commands in order.
 
 ```bash
 python experiments/run_experiments.py
+python run_notebooks.py
+python -m pytest -q
 ```
 
-The dataset comes with scikit-learn. References are listed at the end of each notebook. This is a course project, not a medical tool.
+The first command writes 375 fold results (25 settings × 15 splits), a summary
+and a comparison plot. The second executes both notebooks through IPython,
+regenerating 16 figures and [the test scores](reports/final_results.csv)
+without a Jupyter server. It leaves the saved notebook cells unchanged.
+The tests check the metrics, fold coverage, summary and final model scores.
+
+## Project demonstration
+
+Use [the explanation video](Model%20Explanation.mp4) alongside a live run.
+The [course requirements](Machine%20Learning%20Course%20Project.pdf) ask for
+both an explanation and a working demonstration.
+
+1. Open the teaching notebook at sections 3–4. Show why L1 can set a weight to zero and how excessive shrinkage raises bias.
+2. Run the main notebook from the top. Explain the 30 measurements, malignant label, stratified 455/114 split and training-only standardization. PCA is for visualization only.
+3. In sections 4–6, compare unpenalized training loss (0.0002) with validation loss (0.888). Show how the lowest mean L1 validation loss selects λ = 0.003 before test scoring.
+4. In sections 7–9, show the confusion matrices and weight plot. Errors fell from 7 to 3 and 14 weights remained nonzero. Discuss the small test set and how lowering the threshold trades fewer misses for more false alarms.
+
+## Sources
+
+The notebooks include the full teaching and implementation references. The code uses
+the [UCI diagnostic dataset](https://doi.org/10.24432/C5DW2B),
+[scikit-learn](https://jmlr.org/papers/v12/pedregosa11a.html),
+[NumPy](https://doi.org/10.1038/s41586-020-2649-2), [SciPy](https://scipy.org/),
+[pandas](https://pandas.pydata.org/), [Matplotlib](https://matplotlib.org/),
+[Joblib](https://joblib.readthedocs.io/), [Jupyter](https://jupyter.org/),
+[IPython](https://ipython.org/) and [pytest](https://docs.pytest.org/).
+
+This project is for coursework only. Its results do not establish clinical performance.
